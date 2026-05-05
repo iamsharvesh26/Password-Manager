@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Vaultic · Secure Password Manager</title>
+  <!-- Font Awesome 6 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Google Fonts: Inter clean modern sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s;
+    }
+
+    :root {
+      --bg-gradient-start: #f0f4f8;
+      --bg-gradient-end: #d9e2ec;
+      --surface: rgba(255, 255, 255, 0.7);
+      --surface-solid: #ffffff;
+      --card-bg: rgba(255, 255, 255, 0.8);
+      --text-primary: #1e2a3e;
+      --text-secondary: #334e68;
+      --border-light: rgba(0, 0, 0, 0.08);
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.02);
+      --shadow-md: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+      --accent: #3b82f6;
+      --accent-dark: #2563eb;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --glass-blur: blur(12px);
+    }
+
+    body.dark {
+      --bg-gradient-start: #0f172a;
+      --bg-gradient-end: #1e293b;
+      --surface: rgba(30, 41, 59, 0.65);
+      --surface-solid: #1e293b;
+      --card-bg: rgba(30, 41, 59, 0.8);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --border-light: rgba(255, 255, 255, 0.1);
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.3);
+      --accent: #60a5fa;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      min-height: 100vh;
+      padding: 24px 20px;
+      backdrop-filter: none;
+    }
+
+    /* glassmorphism container */
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      border-radius: 2.5rem;
+      padding: 28px 32px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    /* master lock overlay */
+    .master-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    .master-card {
+      background: var(--surface-solid);
+      border-radius: 2rem;
+      padding: 2rem;
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* header & top bar */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .logo h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .actions-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-icon {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      padding: 10px 16px;
+      border-radius: 40px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(4px);
+      transition: 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .search-box {
+      background: var(--card-bg);
+      border-radius: 40px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border-light);
+    }
+
+    .search-box i {
+      color: var(--text-secondary);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 0.9rem;
+      width: 200px;
+      color: var(--text-primary);
+    }
+
+    /* password grid */
+    .pass-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .password-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(4px);
+      border-radius: 1.5rem;
+      padding: 1.2rem;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.25s ease;
+    }
+
+    .password-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .site-name {
+      font-weight: 700;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 0.9rem;
+    }
+
+    .field-label {
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .field-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      word-break: break-all;
+    }
+
+    .copy-btn, .toggle-vis {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      padding: 4px;
+    }
+
+    .copy-btn:hover, .toggle-vis:hover {
+      color: var(--accent);
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .btn-edit, .btn-delete {
+      background: transparent;
+      border: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 30px;
+      font-weight: 500;
+    }
+
+    .btn-edit { color: var(--accent); }
+    .btn-delete { color: var(--danger); }
+    .btn-edit:hover { background: rgba(59,130,246,0.1);}
+    .btn-delete:hover { background: rgba(239,68,68,0.1);}
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+    }
+
+    /* modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      z-index: 1100;
+    }
+
+    .modal-content {
+      background: var(--surface-solid);
+      border-radius: 2rem;
+      padding: 2rem;
+      width: 90%;
+      max-width: 520px;
+      color: var(--text-primary);
+    }
+
+    .modal-content input, .modal-content textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-light);
+      background: var(--card-bg);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--surface-solid);
+      color: var(--text-primary);
+      padding: 12px 24px;
+      border-radius: 50px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(8px);
+      z-index: 1500;
+      font-weight: 500;
+      animation: fadeInUp 0.3s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    @media (max-width: 680px) {
+      .app-container { padding: 20px; }
+      .header-row { flex-direction: column; align-items: stretch; }
+      .search-box input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div id="masterLockContainer"></div>
+<div class="app-container" id="appContainer" style="display: none;">
+  <div class="header-row">
+    <div class="logo"><h1><i class="fas fa-shield-alt"></i> Vaultic</h1></div>
+    <div class="actions-bar">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="Search website or username...">
+      </div>
+      <button class="btn-icon" id="addNewBtn"><i class="fas fa-plus"></i> Add new</button>
+      <button class="btn-icon" id="themeToggleBtn"><i class="fas fa-moon"></i> Theme</button>
+      <button class="btn-icon" id="clearDataBtn"><i class="fas fa-trash-alt"></i> Clear all</button>
+    </div>
+  </div>
+  <div id="passwordListContainer"></div>
+  <footer>🔐 Encrypted locally | Auto-lock after 5 min inactivity</footer>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="entryModal" class="modal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Add Password</h3>
+    <label>Website Name</label>
+    <input type="text" id="webName" placeholder="e.g., Amazon">
+    <label>URL</label>
+    <input type="url" id="webUrl" placeholder="https://...">
+    <label>Username / Email</label>
+    <input type="text" id="username" placeholder="user@example.com">
+    <label>Password</label>
+    <div style="position: relative;">
+      <input type="password" id="passwordField" style="padding-right: 40px;">
+      <i class="fas fa-eye-slash" id="togglePasswordModal" style="position: absolute; right: 12px; top: 14px; cursor: pointer; color: var(--text-secondary);"></i>
+    </div>
+    <label>Notes (optional)</label>
+    <textarea id="notes" rows="2" placeholder="Security notes..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-icon" id="modalCancelBtn">Cancel</button>
+      <button class="btn-icon" id="modalSaveBtn" style="background: var(--accent); color: white;">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script>
+  // ---------- CONFIGURATION ----------
+  const STORAGE_KEY = 'vault_passwords_enc';
+  const MASTER_HASH_KEY = 'vault_master_hash';
+  const THEME_KEY = 'vault_theme';
+  const SALT = "vaultic_salt_2025";  // simple pepper for demo
+  let currentMaster = false;
+  let inactivityTimer = null;
+  let editId = null;
+  let allEntries = [];  // store decrypted objects temporarily
+
+  // Helper: show toast
+  function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i> ${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2500);
+  }
+
+  // Load/save encrypted data
+  function loadEncryptedData() {
+    const encrypted = localStorage.getItem(STORAGE_KEY);
+    if (!encrypted) return [];
+    try {
+      const decryptedStr = CryptoJS.AES.decrypt(encrypted, getMasterSecret()).toString(CryptoJS.enc.Utf8);
+      if (!decryptedStr) return [];
+      return JSON.parse(decryptedStr);
+    } catch(e) { return []; }
+  }
+
+  function saveEncryptedData(dataArray) {
+    const jsonStr = JSON.stringify(dataArray);
+    const encrypted = CryptoJS.AES.encrypt(jsonStr, getMasterSecret()).toString();
+    localStorage.setItem(STORAGE_KEY, encrypted);
+  }
+
+  function getMasterSecret() {
+    let masterPwd = sessionStorage.getItem('vault_master_secret');
+    if (!masterPwd) masterPwd = "default_fallback_but_should_not_happen";
+    return masterPwd + SALT;
+  }
+
+  // Master password setup / verification
+  function initMasterSystem() {
+    const container = document.getElementById('masterLockContainer');
+    const storedHash = localStorage.getItem(MASTER_HASH_KEY);
+    if (!storedHash) {
+      // first launch: register master password
+      renderMasterScreen('create');
+    } else {
+      renderMasterScreen('unlock');
+    }
+  }
+
+  function renderMasterScreen(mode) {
+    const container = document.getElementById('masterLockContainer');
+    container.innerHTML = `
+      <div class="master-overlay">
+        <div class="master-card">
+          <i class="fas fa-lock" style="font-size: 3rem; color: var(--accent); margin-bottom: 16px;"></i>
+          <h2>${mode === 'create' ? 'Set Master Password' : 'Unlock Vault'}</h2>
+          <p style="margin: 16px 0;">${mode === 'create' ? 'Create a strong master key (never lose it).' : 'Enter your master password to access credentials.'}</p>
+          <input type="password" id="masterPasswordInput" placeholder="Master password" style="width:100%; padding:12px; border-radius:30px; border:1px solid var(--border-light); margin-bottom: 16px;">
+          ${mode === 'create' ? '<input type="password" id="confirmMasterInput" placeholder="Confirm password" style="width:100%; padding:12px; border-radius:30px; margin-bottom: 16px;">' : ''}
+          <button id="submitMasterBtn" class="btn-icon" style="background: var(--accent); color:white; width:100%; justify-content:center;">${mode === 'create' ? 'Create Vault' : 'Unlock'}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('submitMasterBtn').addEventListener('click', () => {
+      const pwd = document.getElementById('masterPasswordInput').value;
+      if (mode === 'create') {
+        const confirm = document.getElementById('confirmMasterInput').value;
+        if (!pwd || pwd !== confirm) {
+          showToast("Passwords do not match!", "error");
+          return;
+        }
+        if (pwd.length < 4) { showToast("Minimum 4 characters", "error"); return; }
+        const hash = CryptoJS.SHA256(pwd + SALT).toString();
+        localStorage.setItem(MASTER_HASH_KEY, hash);
+        sessionStorage.setItem('vault_master_secret', pwd);
+        currentMaster = true;
+        document.getElementById('masterLockContainer').innerHTML = '';
+        document.getElementById('appContainer').style.display = 'block';
+        loadAndRenderEntries();
+        startInactivityTimer();
+        showToast("Vault created & unlocked", "success");
+      } else {
+        const storedHash = localStorage.getItem(MASTER_HASH_KEY);
+        const inputHash = CryptoJS.SHA256(pwd + SALT).toString();
+        if (storedHash === inputHash) {
+          sessionStorage.setItem('vault_master_secret', pwd);
+          currentMaster = true;
+          document.getElementById('masterLockContainer').innerHTML = '';
+          document.getElementById('appContainer').style.display = 'block';
+          loadAndRenderEntries();
+          startInactivityTimer();
+          showToast("Unlocked successfully", "success");
+        } else {
+          showToast("Wrong master password!", "error");
+        }
+      }
+    });
+  }
+
+  // inactivity lock
+  function resetInactivityTimer() {
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(() => {
+      if (currentMaster) {
+        lockVault();
+      }
+    }, 5 * 60 * 1000);
+  }
+  function startInactivityTimer() {
+    resetInactivityTimer();
+    ['click', 'keypress', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, resetInactivityTimer));
+  }
+  function lockVault() {
+    sessionStorage.removeItem('vault_master_secret');
+    currentMaster = false;
+    document.getElementById('appContainer').style.display = 'none';
+    initMasterSystem();
+    showToast("Auto-locked due to inactivity", "info");
+  }
+
+  function loadAndRenderEntries() {
+    allEntries = loadEncryptedData();
+    renderPasswordList();
+  }
+
+  function renderPasswordList() {
+    const container = document.getElementById('passwordListContainer');
+    const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+    let filtered = allEntries.filter(entry => 
+      entry.siteName.toLowerCase().includes(searchTerm) || 
+      (entry.username && entry.username.toLowerCase().includes(searchTerm)) ||
+      (entry.url && entry.url.toLowerCase().includes(searchTerm))
+    );
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="empty-state"><i class="fas fa-key" style="font-size: 48px; opacity:0.5;"></i><p>No passwords yet. Click "Add new" to create one.</p></div>`;
+      return;
+    }
+    container.innerHTML = `<div class="pass-grid">${filtered.map(entry => `
+      <div class="password-card" data-id="${entry.id}">
+        <div class="card-header">
+          <span class="site-name"><i class="fas fa-globe"></i> ${escapeHtml(entry.siteName)}</span>
+          <span style="font-size:12px; background: var(--border-light); padding:4px 8px; border-radius:20px;">${entry.url ? '🔗' : 'local'}</span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Username:</span>
+          <span class="field-value">${escapeHtml(entry.username)} <button class="copy-btn" data-copy="username-${entry.id}"><i class="far fa-copy"></i></button></span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Password:</span>
+          <span class="field-value"><span class="pwd-text-${entry.id}">${'•'.repeat(10)}</span> 
+          <button class="toggle-vis" data-id="${entry.id}"><i class="fas fa-eye"></i></button>
+          <button class="copy-btn" data-copy="pwd-${entry.id}"><i class="far fa-copy"></i></button></span>
+        </div>
+        ${entry.notes ? `<div class="field-row"><span class="field-label">Notes:</span><span>${escapeHtml(entry.notes.substring(0, 40))}</span></div>` : ''}
+        <div class="card-actions">
+          <button class="btn-edit" data-edit="${entry.id}"><i class="fas fa-edit"></i> Edit</button>
+          <button class="btn-delete" data-delete="${entry.id}"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+      </div>
+    `).join('')}</div>`;
+    // attach copy & toggle & edit/delete
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const type = btn.dataset.copy;
+        const id = type.split('-')[1];
+        const entry = allEntries.find(e => e.id == id);
+        if (!entry) return;
+        let copyText = '';
+        if (type.startsWith('username')) copyText = entry.username;
+        else if (type.startsWith('pwd')) copyText = entry.password;
+        navigator.clipboard.writeText(copyText);
+        showToast(`Copied to clipboard!`, 'success');
+      });
+    });
+    document.querySelectorAll('.toggle-vis').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = btn.dataset.id;
+        const entry = allEntries.find(e => e.id == id);
+        if (!entry) return;
+        const span = document.querySelector(`.pwd-text-${id}`);
+        if (span.innerText === '•'.repeat(10)) {
+          span.innerText = entry.password;
+          btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+        } else {
+          span.innerText = '•'.repeat(10);
+          btn.innerHTML = '<i class="fas fa-eye"></i>';
+        }
+      });
+    });
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = btn.dataset.edit;
+        openEditModal(id);
+      });
+    });
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = btn.dataset.delete;
+        deleteEntryById(id);
+      });
+    });
+  }
+
+  function deleteEntryById(id) {
+    if (confirm("Delete this password entry?")) {
+      allEntries = allEntries.filter(e => e.id != id);
+      saveEncryptedData(allEntries);
+      renderPasswordList();
+      showToast("Deleted successfully", "success");
+    }
+  }
+
+  function openEditModal(id) {
+    const entry = allEntries.find(e => e.id == id);
+    if (!entry) return;
+    editId = id;
+    document.getElementById('modalTitle').innerText = 'Edit Password';
+    document.getElementById('webName').value = entry.siteName;
+    document.getElementById('webUrl').value = entry.url || '';
+    document.getElementById('username').value = entry.username;
+    document.getElementById('passwordField').value = entry.password;
+    document.getElementById('notes').value = entry.notes || '';
+    document.getElementById('entryModal').style.display = 'flex';
+  }
+
+  function openAddModal() {
+    editId = null;
+    document.getElementById('modalTitle').innerText = 'Add Password';
+    document.getElementById('webName').value = '';
+    document.getElementById('webUrl').value = '';
+    document.getElementById('username').value = '';
+    document.getElementById('passwordField').value = '';
+    document.getElementById('notes').value = '';
+    document.getElementById('entryModal').style.display = 'flex';
+  }
+
+  function saveModalEntry() {
+    const siteName = document.getElementById('webName').value.trim();
+    const url = document.getElementById('webUrl').value.trim();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('passwordField').value;
+    const notes = document.getElementById('notes').value.trim();
+    if (!siteName) { showToast("Website name required", "error"); return; }
+    if (!username) { showToast("Username required", "error"); return; }
+    if (!password) { showToast("Password cannot be empty", "error"); return; }
+    if (editId !== null) {
+      const index = allEntries.findIndex(e => e.id == editId);
+      if (index !== -1) {
+        allEntries[index] = { ...allEntries[index], siteName, url, username, password, notes };
+        saveEncryptedData(allEntries);
+        showToast("Updated!", "success");
+      }
+    } else {
+      const newId = Date.now() + Math.random() * 10000;
+      const newEntry = { id: newId, siteName, url, username, password, notes, createdAt: new Date().toISOString() };
+      allEntries.push(newEntry);
+      saveEncryptedData(allEntries);
+      showToast("Added successfully", "success");
+    }
+    document.getElementById('entryModal').style.display = 'none';
+    renderPasswordList();
+  }
+
+  function clearAllData() {
+    if (confirm("⚠️ WARNING: This will permanently delete ALL passwords. Are you sure?")) {
+      allEntries = [];
+      saveEncryptedData(allEntries);
+      renderPasswordList();
+      showToast("All data cleared", "info");
+    }
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle('dark');
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    const icon = document.querySelector('#themeToggleBtn i');
+    if (isDark) icon.className = 'fas fa-sun';
+    else icon.className = 'fas fa-moon';
+  }
+
+  function loadTheme() {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'dark') document.body.classList.add('dark');
+    else document.body.classList.remove('dark');
+    const icon = document.querySelector('#themeToggleBtn i');
+    if (document.body.classList.contains('dark')) icon.className = 'fas fa-sun';
+    else icon.className = 'fas fa-moon';
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  // Event binding after DOM ready
+  window.addEventListener('DOMContentLoaded', () => {
+    initMasterSystem();
+    // Theme toggle
+    document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+    loadTheme();
+    // but since master may hide app, we delegate dynamic listeners
+    const appContainerExist = setInterval(() => {
+      if (document.getElementById('appContainer') && document.getElementById('addNewBtn')) {
+        clearInterval(appContainerExist);
+        document.getElementById('addNewBtn').addEventListener('click', openAddModal);
+        document.getElementById('clearDataBtn').addEventListener('click', clearAllData);
+        document.getElementById('modalCancelBtn').addEventListener('click', () => document.getElementById('entryModal').style.display = 'none');
+        document.getElementById('modalSaveBtn').addEventListener('click', saveModalEntry);
+        document.getElementById('togglePasswordModal').addEventListener('click', () => {
+          const pwdField = document.getElementById('passwordField');
+          const type = pwdField.type === 'password' ? 'text' : 'password';
+          pwdField.type = type;
+          document.getElementById('togglePasswordModal').className = type === 'password' ? 'fas fa-eye-slash' : 'fas fa-eye';
+        });
+        document.getElementById('searchInput').addEventListener('input', () => renderPasswordList());
+        window.addEventListener('click', (e) => { if(e.target === document.getElementById('entryModal')) document.getElementById('entryModal').style.display = 'none'; });
+      }
+    }, 100);
+  });
+</script>
+</body>
+</html>
